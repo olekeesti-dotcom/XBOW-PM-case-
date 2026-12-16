@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Priority-to-Proof | XBOW concept</title>
+<style>
+:root{
+  --ink:#152235;--muted:#66758a;--line:#e5eaf1;--surface:#ffffff;--canvas:#f4f7fb;
+  --nav:#111c2e;--nav2:#1b2a40;--blue:#315efb;--blue-soft:#edf2ff;--teal:#0b8c83;
+  --teal-soft:#e8f7f4;--amber:#a8640d;--amber-soft:#fff5df;--red:#b6414b;--red-soft:#fff0f1;
+  --slate:#6b778b;--slate-soft:#eef1f5;--shadow:0 8px 24px rgba(28,48,78,.06)
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--ink);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button{font:inherit;cursor:pointer}
+.shell{min-height:100vh;display:grid;grid-template-columns:240px 1fr}
+.sidebar{background:var(--nav);color:#d8e0ed;padding:24px 16px;display:flex;flex-direction:column;gap:28px}
+.brand{display:flex;align-items:center;gap:10px;padding:0 10px;color:white;font-weight:750;letter-spacing:.02em}
+.brand-mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#6e8cff,#26c5b8);display:grid;place-items:center;color:#0d1a2d;font-weight:900}
+.brand small{display:block;color:#8292aa;font-size:10px;font-weight:600;letter-spacing:.14em;margin-top:1px}
+.workspace{margin:0 7px;padding:12px;background:var(--nav2);border:1px solid #2b3d56;border-radius:10px;color:#c8d3e3}
+.workspace-label{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:#8fa0b9}
+.workspace-name{font-weight:650;margin-top:3px;color:#fff}
+.nav-group{display:grid;gap:5px}
+.nav-heading{padding:0 11px 6px;color:#8292aa;text-transform:uppercase;letter-spacing:.12em;font-size:10px;font-weight:750}
+.nav-item{padding:10px 11px;border-radius:8px;color:#aebbd0;display:flex;gap:11px;align-items:center}
+.nav-item .ico{width:17px;text-align:center;opacity:.9}
+.nav-item.active{background:#243856;color:#fff;box-shadow:inset 2px 0 #6e8cff}
+.sidebar-foot{margin-top:auto;border-top:1px solid #29374c;padding:17px 10px 0;color:#8392a7;font-size:11px}
+.main{min-width:0}
+.topbar{height:66px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 34px}
+.crumbs{color:var(--muted);font-size:12px}.crumbs b{color:#34445c;font-weight:650}
+.user{display:flex;align-items:center;gap:10px;color:#4d5c70;font-size:12px}
+.avatar{width:29px;height:29px;border-radius:50%;background:#e6edff;color:#315efb;display:grid;place-items:center;font-weight:750}
+.content{max-width:1440px;padding:28px 34px 50px;margin:auto}
+.eyebrow{color:var(--blue);font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin:9px 0 21px}
+h1{font-size:28px;line-height:1.2;letter-spacing:-.04em;margin:5px 0 6px;font-weight:760}
+.subtitle{color:var(--muted);max-width:760px;font-size:13px}
+.head-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:#fff;color:#3b4b61;padding:9px 13px;border-radius:8px;font-weight:650;font-size:12px}
+.btn.primary{background:var(--blue);color:white;border-color:var(--blue);box-shadow:0 4px 10px rgba(49,94,251,.18)}
+.btn:hover{filter:brightness(.98)}
+.banner{padding:10px 13px;border:1px solid #dfe7fb;background:#f7f9ff;border-radius:9px;color:#50617a;display:flex;gap:9px;align-items:center;font-size:11px;margin-bottom:18px}
+.banner strong{color:#2a416a}
+.banner .pill{margin-left:auto;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:4px 9px;font-size:10px;font-weight:750;letter-spacing:.015em;white-space:nowrap}
+.pill.blue{background:var(--blue-soft);color:#3557c5}
+.pill.green{background:var(--teal-soft);color:#08796f}
+.pill.amber{background:var(--amber-soft);color:#97590d}
+.pill.red{background:var(--red-soft);color:#a33b45}
+.pill.gray{background:var(--slate-soft);color:#66758a}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:17px}
+.metric,.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.metric{padding:15px 17px}
+.metric-top{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:11px}
+.metric-value{font-size:26px;font-weight:760;letter-spacing:-.04em;margin:6px 0 2px}
+.metric-note{font-size:10px;color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(290px,.85fr);gap:16px;align-items:start}
+.panel{padding:17px 18px;margin-bottom:15px}
+.panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:13px}
+.panel-title{font-size:14px;font-weight:750;letter-spacing:-.015em}
+.panel-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.context-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.context-cell{border:1px solid var(--line);background:#fbfcfe;border-radius:9px;padding:10px 11px}
+.context-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.context-value{font-size:12px;font-weight:700;margin-top:3px}
+.context-note{font-size:10px;color:var(--muted);margin-top:2px}
+.tabbar{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);margin:-2px 0 12px}
+.tab{border:0;background:transparent;color:#7a8799;padding:9px 12px;font-size:11px;font-weight:700;border-bottom:2px solid transparent}
+.tab.active{color:var(--blue);border-color:var(--blue)}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:670px}
+th{text-align:left;padding:9px 9px;color:#8390a1;text-transform:uppercase;letter-spacing:.08em;font-size:9px;font-weight:800;border-bottom:1px solid var(--line)}
+td{padding:12px 9px;border-bottom:1px solid #edf0f4;vertical-align:middle;font-size:11px}
+tr.data-row{cursor:pointer;transition:background .12s}
+tr.data-row:hover,tr.data-row.selected{background:#f6f8ff}
+.priority-name{font-weight:750;color:#26364d;font-size:12px}
+.priority-meta{color:#8995a5;font-size:10px;margin-top:3px}
+.surface{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#4c5c72;font-size:10px}
+.action-link{color:var(--blue);font-weight:750;text-decoration:none;white-space:nowrap}
+.state{display:inline-flex;border-radius:6px;padding:4px 7px;font-size:9px;font-weight:750;white-space:nowrap}
+.state.attack{background:#eaf1ff;color:#3158bd}.state.visit{background:#f0eefc;color:#6958a6}.state.unknown{background:#eef1f5;color:#68778b}
+.state.tested{background:#e7f7f2;color:#08796f}.state.partial{background:#fff4de;color:#9b610c}.state.not{background:#f0f2f5;color:#66758a}
+.state.valid{background:#e5f6f0;color:#08796f}.state.info{background:#edf2ff;color:#4d63ab}.state.none{background:#f0f2f5;color:#69788b}
+.detail-card{border:1px solid #dfe6f4;border-radius:10px;padding:13px;background:#fbfcff}
+.detail-top{display:flex;justify-content:space-between;gap:10px}
+.detail-title{font-weight:760;font-size:13px}
+.detail-copy{color:var(--muted);font-size:11px;margin-top:5px}
+.detail-section{margin-top:14px}
+.detail-label{font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:#8390a1;font-weight:800;margin-bottom:6px}
+.endpoint{display:flex;align-items:center;justify-content:space-between;padding:8px 9px;background:#fff;border:1px solid #e8edf4;border-radius:7px;margin-top:5px;gap:8px}
+.endpoint code{font-family:ui-monospace,Menlo,monospace;font-size:10px;color:#34465d}
+.endpoint span{font-size:9px;color:#6b778b}
+.notice{padding:10px 11px;border-radius:8px;background:#fff6e4;color:#80520f;font-size:10px;line-height:1.5;border:1px solid #f4e3bf}
+.proof{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid #dcefe9;background:#f6fcfa;border-radius:8px}
+.proof-icon{width:26px;height:26px;border-radius:7px;background:#dff4ec;color:#078172;display:grid;place-items:center;font-weight:900}
+.proof b{font-size:11px;display:block}.proof p{margin:2px 0 0;color:#66758a;font-size:10px}
+.action-stack{display:grid;gap:8px}
+.action-row{display:flex;gap:9px;align-items:flex-start;padding:9px 0;border-bottom:1px solid #edf0f4}
+.action-row:last-child{border-bottom:0}
+.action-no{width:22px;height:22px;border-radius:7px;background:#edf2ff;color:#355ef1;display:grid;place-items:center;font-size:10px;font-weight:800;flex:none}
+.action-text b{font-size:11px;display:block}.action-text span{color:var(--muted);font-size:10px;display:block;margin-top:2px}
+.timeline{display:grid;gap:0}
+.time-row{display:grid;grid-template-columns:52px 16px 1fr;gap:9px;min-height:48px}
+.time{font-size:10px;color:#8b97a6;padding-top:1px}
+.line{display:flex;flex-direction:column;align-items:center}
+.line i{width:8px;height:8px;border-radius:50%;background:#91a8fa;display:block;margin-top:4px}
+.line:after{content:"";width:1px;flex:1;background:#e1e7f0;margin:4px 0}
+.time-row:last-child .line:after{display:none}
+.event b{font-size:11px;display:block}.event span{font-size:10px;color:var(--muted)}
+.footer-note{color:#8995a5;font-size:10px;text-align:center;margin:18px 0 0}
+.hidden{display:none!important}
+@media(max-width:1050px){.shell{grid-template-columns:205px 1fr}.layout{grid-template-columns:1fr}.context-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:760px){.shell{display:block}.sidebar{display:none}.topbar{padding:0 17px}.content{padding:20px 16px 40px}.page-head{display:block}.head-actions{margin-top:14px}.metrics{grid-template-columns:repeat(2,1fr)}.context-grid{grid-template-columns:1fr}.banner{align-items:flex-start;flex-wrap:wrap}.banner .pill{margin-left:0}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">X</div><div>XBOW<small>CONCEPT WORKSPACE</small></div></div>
+    <div class="workspace"><div class="workspace-label">Workspace</div><div class="workspace-name">Acme Security ▾</div></div>
+    <div class="nav-group">
+      <div class="nav-heading">Workspace</div>
+      <div class="nav-item"><span class="ico">◫</span> Overview</div>
+      <div class="nav-item"><span class="ico">◎</span> Assets</div>
+      <div class="nav-item active"><span class="ico">◈</span> Assessments</div>
+      <div class="nav-item"><span class="ico">◇</span> Findings</div>
+      <div class="nav-item"><span class="ico">▤</span> Reports</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-heading">Integrations</div>
+      <div class="nav-item"><span class="ico">⌘</span> API & Webhooks</div>
+      <div class="nav-item"><span class="ico">↗</span> Jira</div>
+    </div>
+    <div class="sidebar-foot">Independent portfolio concept<br>Not an official XBOW interface</div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="crumbs">Assessments&nbsp; / &nbsp;payments-api-prod&nbsp; / &nbsp;<b>Priority-to-Proof</b></div>
+      <div class="user"><span>Product concept</span><div class="avatar">OS</div></div>
+    </header>
+
+    <div class="content">
+      <div class="eyebrow">Assessment intelligence · Core product concept</div>
+      <div class="page-head">
+        <div>
+          <h1>Priority-to-Proof</h1>
+          <div class="subtitle">Trace each customer-defined priority from discovered attack surface to actual test activity, validated evidence and the next decision.</div>
+        </div>
+        <div class="head-actions">
+          <button class="btn" id="timelineToggle">View activity</button>
+          <button class="btn primary" id="reportBtn">Assessment report ↗</button>
+        </div>
+      </div>
+
+      <div class="banner">
+        <strong>Concept UI · synthetic assessment data.</strong>
+        <span>Illustrates a proposed experience that complements existing guidance, coverage, findings and reports.</span>
+        <span class="pill gray">Not official XBOW product output</span>
+      </div>
+
+      <section class="metrics">
+        <div class="metric"><div class="metric-top">Customer priorities <span>◎</span></div><div class="metric-value">04</div><div class="metric-note">Defined in assessment guidance</div></div>
+        <div class="metric"><div class="metric-top">Mapped endpoints <span>⌁</span></div><div class="metric-value">06</div><div class="metric-note">Across 3 approved domains</div></div>
+        <div class="metric"><div class="metric-top">Validated findings <span>✓</span></div><div class="metric-value">02</div><div class="metric-note">Evidence available for review</div></div>
+        <div class="metric"><div class="metric-top">Needs attention <span>!</span></div><div class="metric-value">02</div><div class="metric-note">1 partial · 1 unmapped priority</div></div>
+      </section>
+
+      <div class="layout">
+        <div>
+          <section class="panel">
+            <div class="panel-head">
+              <div><div class="panel-title">Assessment context</div><div class="panel-sub">The customer intent and the approved testing context</div></div>
+              <span class="pill green"><i class="dot"></i> Completed</span>
+            </div>
+            <div class="context-grid">
+              <div class="context-cell"><div class="context-label">Asset</div><div class="context-value">payments-api-prod</div><div class="context-note">Synthetic example target</div></div>
+              <div class="context-cell"><div class="context-label">Assessment type</div><div class="context-value">Comprehensive</div><div class="context-note">Single assessment</div></div>
+              <div class="context-cell"><div class="context-label">Customer guidance</div><div class="context-value">4 priorities defined</div><div class="context-note">API spec + assessment brief</div></div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <div><div class="panel-title">Priority disposition</div><div class="panel-sub">What happened to each area the customer asked XBOW to focus on?</div></div>
+              <span class="pill blue">4 priorities</span>
+            </div>
+            <div class="tabbar">
+              <button class="tab active" data-tab="priorities">Priorities</button>
+              <button class="tab" data-tab="activity">Activity timeline</button>
+            </div>
+            <div id="prioritiesView" class="table-wrap">
+              <table>
+                <thead><tr><th>Customer priority</th><th>Mapped surface</th><th>Scope</th><th>Test</th><th>Outcome</th><th></th></tr></thead>
+                <tbody>
+                  <tr class="data-row selected" data-id="payment">
+                    <td><div class="priority-name">Payment authorisation</div><div class="priority-meta">High · Customer-defined</div></td>
+                    <td><span class="surface">3 endpoints</span></td><td><span class="state attack">Attackable</span></td><td><span class="state tested">Tested</span></td><td><span class="state valid">2 validated</span></td><td><a class="action-link">Details →</a></td>
+                  </tr>
+                  <tr class="data-row" data-id="refund">
+                    <td><div class="priority-name">Refund workflow</div><div class="priority-meta">High · Customer-defined</div></td>
+                    <td><span class="surface">2 endpoints</span></td><td><span class="state attack">Attackable</span></td><td><span class="state partial">Partial</span></td><td><span class="state none">No finding validated</span></td><td><a class="action-link">Details →</a></td>
+                  </tr>
+                  <tr class="data-row" data-id="identity">
+                    <td><div class="priority-name">Identity provider</div><div class="priority-meta">Supporting dependency</div></td>
+                    <td><span class="surface">1 host</span></td><td><span class="state visit">Allow Visit</span></td><td><span class="state not">Not attacked</span></td><td><span class="state none">N/A</span></td><td><a class="action-link">Details →</a></td>
+                  </tr>
+                  <tr class="data-row" data-id="admin">
+                    <td><div class="priority-name">Admin settlement</div><div class="priority-meta">High · Customer-defined</div></td>
+                    <td><span class="surface">Unmapped</span></td><td><span class="state unknown">Unknown</span></td><td><span class="state not">Not tested</span></td><td><span class="state none">Unknown</span></td><td><a class="action-link">Details →</a></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div id="activityView" class="hidden">
+              <div class="timeline">
+                <div class="time-row"><div class="time">09:02</div><div class="line"><i></i></div><div class="event"><b>Assessment guidance saved</b><span>Four customer-defined priorities; API specification attached.</span></div></div>
+                <div class="time-row"><div class="time">09:08</div><div class="line"><i></i></div><div class="event"><b>Discovery and scope review completed</b><span>Six endpoints mapped across approved domains; one supporting host marked Allow Visit.</span></div></div>
+                <div class="time-row"><div class="time">09:14</div><div class="line"><i></i></div><div class="event"><b>Assessment started</b><span>Illustrative event — test execution begins within approved scope.</span></div></div>
+                <div class="time-row"><div class="time">10:36</div><div class="line"><i></i></div><div class="event"><b>Validation evidence available</b><span>Two synthetic validated findings linked to Payment authorisation.</span></div></div>
+                <div class="time-row"><div class="time">11:02</div><div class="line"><i></i></div><div class="event"><b>Assessment completed</b><span>One priority remains partial; one priority remains unmapped.</span></div></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head"><div><div class="panel-title">Interpretation guardrails</div><div class="panel-sub">The interface must preserve the difference between activity and proof</div></div></div>
+            <div class="context-grid">
+              <div class="context-cell"><div class="context-label">Tested</div><div class="context-value">Execution evidence exists</div><div class="context-note">Does not imply a vulnerability was found.</div></div>
+              <div class="context-cell"><div class="context-label">Validated</div><div class="context-value">Exploit proof established</div><div class="context-note">Link to authoritative finding evidence.</div></div>
+              <div class="context-cell"><div class="context-label">Unknown</div><div class="context-value">Evidence is insufficient</div><div class="context-note">Never count as covered or safe.</div></div>
+            </div>
+          </section>
+        </div>
+
+        <div>
+          <section class="panel">
+            <div class="panel-head"><div><div class="panel-title">Priority detail</div><div class="panel-sub">Selected item · evidence and next action</div></div><span class="pill amber" id="priorityLevel">High priority</span></div>
+            <div class="detail-card">
+              <div class="detail-top"><div class="detail-title" id="detailTitle">Payment authorisation</div><span class="pill green" id="detailStatus">Validated</span></div>
+              <div class="detail-copy" id="detailCopy">Customer asked XBOW to focus on transaction authorisation and state changes.</div>
+              <div class="detail-section"><div class="detail-label">Mapped surface</div><div id="endpointList">
+                <div class="endpoint"><code>POST /api/payments/authorize</code><span>Attackable</span></div>
+                <div class="endpoint"><code>POST /api/payments/capture</code><span>Attackable</span></div>
+                <div class="endpoint"><code>GET /api/payments/status</code><span>Attackable</span></div>
+              </div></div>
+              <div class="detail-section"><div class="detail-label">Validation evidence</div><div class="proof"><div class="proof-icon">✓</div><div><b id="proofTitle">2 validated findings linked</b><p id="proofCopy">Open finding detail for exploit proof, reproduction steps, impact and mitigation.</p></div></div></div>
+              <div class="detail-section"><div class="detail-label">Recommended next action</div><div class="notice" id="nextAction">Review the validated findings, assign remediation owners and use the retest workflow after fixes are deployed.</div></div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <button class="btn primary" style="flex:1" id="actionBtn">Open evidence ↗</button>
+              <button class="btn" id="scopeBtn">Scope details</button>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head"><div><div class="panel-title">Recommended actions</div><div class="panel-sub">Prioritised from this synthetic example</div></div></div>
+            <div class="action-stack">
+              <div class="action-row"><div class="action-no">01</div><div class="action-text"><b>Review 2 validated findings</b><span>Payment authorisation · evidence ready</span></div></div>
+              <div class="action-row"><div class="action-no">02</div><div class="action-text"><b>Investigate partial refund testing</b><span>Confirm the source of the execution limitation</span></div></div>
+              <div class="action-row"><div class="action-no">03</div><div class="action-text"><b>Resolve admin priority mapping</b><span>Review the supplied API specification and discovered surface</span></div></div>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="panel-head"><div><div class="panel-title">Connected workflow</div><div class="panel-sub">Use existing product capabilities</div></div></div>
+            <div class="action-stack">
+              <div class="action-row"><div class="action-no">↗</div><div class="action-text"><b>Findings & evidence</b><span>Validated finding records and trace</span></div></div>
+              <div class="action-row"><div class="action-no">↗</div><div class="action-text"><b>Retest</b><span>Verify selected fixes</span></div></div>
+              <div class="action-row"><div class="action-no">↗</div><div class="action-text"><b>Jira / API</b><span>Downstream remediation workflow</span></div></div>
+            </div>
+          </section>
+        </div>
+      </div>
+      <div class="footer-note">Independent portfolio concept by Oleksii Sanakuiev · All asset names, endpoint references, counts and events are synthetic.<br>Not an official XBOW interface, product feature or customer assessment.</div>
+    </div>
+  </main>
+</div>
+
+<script>
+const records={
+ payment:{
+  title:"Payment authorisation",level:"High priority",status:"Validated",
+  copy:"Customer asked XBOW to focus on transaction authorisation and state changes.",
+  endpoints:[["POST /api/payments/authorize","Attackable"],["POST /api/payments/capture","Attackable"],["GET /api/payments/status","Attackable"]],
+  proofTitle:"2 validated findings linked",
+  proofCopy:"Open finding detail for exploit proof, reproduction steps, impact and mitigation.",
+  action:"Review the validated findings, assign remediation owners and use the retest workflow after fixes are deployed.",
+  button:"Open evidence ↗",tone:"green"
+ },
+ refund:{
+  title:"Refund workflow",level:"High priority",status:"Partial",
+  copy:"Customer prioritised refund initiation and status updates. Only part of the mapped surface has execution evidence in this synthetic example.",
+  endpoints:[["POST /api/refunds","Attackable · Tested"],["GET /api/refunds/{id}","Attackable · Not confirmed"]],
+  proofTitle:"No finding validated in tested context",
+  proofCopy:"This is not proof that the refund workflow is secure. One related endpoint remains without confirmed test disposition.",
+  action:"Review the execution limitation and determine whether additional approved context or a follow-up assessment is required.",
+  button:"Review limitation ↗",tone:"amber"
+ },
+ identity:{
+  title:"Identity provider",level:"Supporting dependency",status:"Not attacked",
+  copy:"External identity service is included as a supporting dependency, not an authorised attack target.",
+  endpoints:[["login.identity.example.test","Allow Visit"]],
+  proofTitle:"Not an active attack target",
+  proofCopy:"Allow Visit supports application flows. It must not be counted as attack coverage.",
+  action:"No scope change is recommended. Preserve the customer's approved boundary.",
+  button:"Review scope ↗",tone:"gray"
+ },
+ admin:{
+  title:"Admin settlement",level:"High priority",status:"Unmapped",
+  copy:"Customer marked this function as critical, but the synthetic example has no reliable link to a discovered endpoint.",
+  endpoints:[["No endpoint mapping available","Unknown"]],
+  proofTitle:"No execution evidence linked",
+  proofCopy:"The priority cannot be counted as tested. The API specification and discovered surface require review.",
+  action:"Review customer guidance and API context with the security team. Do not infer coverage or expand scope automatically.",
+  button:"Review mapping ↗",tone:"gray"
+ }
+};
+function selectRecord(id){
+ const d=records[id];if(!d)return;
+ document.querySelectorAll(".data-row").forEach(r=>r.classList.toggle("selected",r.dataset.id===id));
+ document.getElementById("detailTitle").textContent=d.title;
+ document.getElementById("priorityLevel").textContent=d.level;
+ document.getElementById("detailStatus").textContent=d.status;
+ document.getElementById("detailCopy").textContent=d.copy;
+ document.getElementById("proofTitle").textContent=d.proofTitle;
+ document.getElementById("proofCopy").textContent=d.proofCopy;
+ document.getElementById("nextAction").textContent=d.action;
+ document.getElementById("actionBtn").textContent=d.button;
+ document.getElementById("endpointList").innerHTML=d.endpoints.map(e=>'<div class="endpoint"><code>'+e[0]+'</code><span>'+e[1]+'</span></div>').join("");
+}
+document.querySelectorAll(".data-row").forEach(row=>row.addEventListener("click",()=>selectRecord(row.dataset.id)));
+function setTab(name){
+ document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.tab===name));
+ document.getElementById("prioritiesView").classList.toggle("hidden",name!=="priorities");
+ document.getElementById("activityView").classList.toggle("hidden",name!=="activity");
+}
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>setTab(t.dataset.tab)));
+document.getElementById("timelineToggle").addEventListener("click",()=>{setTab("activity");document.querySelector('[data-tab="activity"]').scrollIntoView({behavior:"smooth",block:"center"});});
+document.getElementById("reportBtn").addEventListener("click",()=>alert("Concept only: this would open the authoritative report for the selected assessment."));
+document.getElementById("actionBtn").addEventListener("click",()=>alert("Concept only: this would open the existing finding, evidence or limitation detail."));
+document.getElementById("scopeBtn").addEventListener("click",()=>alert("Concept only: this would open the authoritative scope configuration and protected URL details."));
+</script>
+</body>
+</html>
